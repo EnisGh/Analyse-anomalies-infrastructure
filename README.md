@@ -21,7 +21,7 @@ environnement virtuel, car `langchain-google-genai` impose
    .venv\Scripts\python -m pip install -r requirements.txt
    ```
 
-2. Créer à la racine un fichier `.env` qui contient la clé gratuite Google
+2. Créer à la racine un fichier `.env` qui contient la clé Google
    Gemini, à obtenir sur [Google AI Studio](https://aistudio.google.com),
    rubrique « Get API key » :
 
@@ -212,9 +212,9 @@ l'écrit en JSON.
 | **Python** | Le langage de référence pour l'analyse de données et les LLM. La bibliothèque standard suffit pour charger le JSON et calculer les indicateurs. |
 | **LangGraph** | Il rend l'enchaînement des étapes explicite. Chaque nœud se teste isolément, et ajouter une branche, par exemple pour sauter la recommandation en l'absence d'anomalie, ne touche qu'aux arêtes du graphe. |
 | **Seuils fixes** pour la détection | Simples à expliquer et à ajuster. Un calcul n'a pas besoin d'un LLM. |
-| **Gemini** pour les recommandations | Offre gratuite. Un LLM relie les anomalies entre elles, ce qu'une table de règles ne fait pas. |
+| **Gemini** pour les recommandations. Un LLM relie les anomalies entre elles, ce qu'une table de règles ne fait pas. |
 | **LangChain** (`langchain-google-genai`) pour l'appel au LLM | Cohérent avec LangGraph. Les réessais, le repli entre modèles et la sortie structurée sont déclarés au lieu d'être codés à la main. |
-| **Modèles Flash-Lite** | Sur l'offre gratuite, les modèles Flash complets sont souvent saturés (erreurs 503 et 504). Les Lite répondent en quelques secondes. |
+| **Modèles Flash-Lite** | les modèles Flash complets sont souvent saturés (erreurs 503 et 504). Les Lite répondent en quelques secondes. |
 | **Table de règles en repli** | Le rapport est toujours produit, même hors ligne, sans clé ou quota épuisé. |
 | **Pydantic** | Il décrit le format attendu de la réponse du LLM, la seule donnée non maîtrisée du pipeline. |
 | **python-dotenv** | Il garde la clé d'API hors du code, dans un `.env` exclu du versionnement. |
@@ -231,7 +231,7 @@ l'écrit en JSON.
   couverts. Ils n'apparaissent pas dans les données fournies.
 - **Statut des services** : le résumé ne montre que l'état courant. Les
   pannes passées apparaissent dans les anomalies.
-- **Offre gratuite Gemini** : aucune disponibilité n'est garantie, et les
+- ** Gemini** : aucune disponibilité n'est garantie, et les
   requêtes peuvent servir à entraîner les modèles de Google. Elle convient
   à des données simulées, pas à des données réelles.
 - **Entrée non validée** : le fichier de logs est supposé bien formé.
