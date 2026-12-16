@@ -3,7 +3,6 @@ from statistics import mean
 from state import PipelineState
 
 
-# Calcule les indicateurs globaux et le statut courant des services.
 def analyze_records(state: PipelineState) -> PipelineState:
     records = state["records"]
     last_record = records[-1]

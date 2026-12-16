@@ -6,7 +6,6 @@ LOG_FILE_PATH = "data/rapport.json"
 REPORT_FILE_PATH = "rapport_recommandations.json"
 
 
-# Charge le .env, lance le pipeline et résume le rapport produit.
 def main() -> None:
     load_dotenv()
     report = build_graph().invoke({

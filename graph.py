@@ -13,8 +13,7 @@ from nodes.report_generation import generate_report
 from state import PipelineState
 
 
-# Assemble le graphe ; appel :
-# invoke({"log_file_path": ..., "report_file_path": ...}).
+
 def build_graph():
     graph_builder = StateGraph(PipelineState)
     graph_builder.add_node("ingestion", ingest_logs)

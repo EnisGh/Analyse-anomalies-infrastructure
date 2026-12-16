@@ -125,6 +125,12 @@ services. Gemini regroupe les anomalies liées, les classe par urgence et
 propose des actions chiffrées. Sa réponse JSON est validée par le modèle
 Pydantic `Recommendation`.
 
+Le prompt est dans [prompts/recommendation.txt](prompts/recommendation.txt).
+On peut le modifier sans toucher au code. Ses champs `{insights}`,
+`{service_status_summary}`, `{anomalies}` et `{examples}` sont remplis à
+l'exécution. Les autres accolades y sont interdites, car `str.format` les
+interpréterait.
+
 Les modèles sont essayés dans cet ordre :
 
 ```
@@ -228,6 +234,8 @@ l'écrit en JSON.
 │   ├── anomaly_detection.py
 │   ├── recommendation.py
 │   └── report_generation.py
+├── prompts/
+│   └── recommendation.txt    prompt envoyé à Gemini
 ├── data/
 │   ├── rapport.json          logs simulés (entrée)
 │   └── explore.ipynb         exploration des données

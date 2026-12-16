@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-15T11:38:20Z",
+  "timestamp": "2026-12-16T15:34:25Z",
   "insights": {
     "average_latency_ms": 156.02,
     "max_cpu_usage": 99,
@@ -82,83 +82,102 @@
   "recommendations": [
     {
       "id": "REC-001",
-      "action": "Nettoyer et purger les fichiers temporaires et les logs obsolètes",
-      "target": "disk_space",
+      "action": "Nettoyer et purger les fichiers temporaires et les logs pour réduire l'occupation du disque",
+      "target": "disk_storage",
       "parameters": {
         "retention_days": 7,
-        "target_free_space_percent": 25
+        "compression_enabled": true
       },
-      "benefit_estimate": "Permet d'atténuer les 30 mesures de disk_usage au-dessus du seuil de 90 (pic à 97) en libérant de l'espace disque."
+      "benefit_estimate": "Réduction estimée de l'utilisation du disque par rapport au pic observé de 97 % sur 30 mesures."
     },
     {
       "id": "REC-002",
-      "action": "Améliorer le système de ventilation et nettoyer les composants matériels",
-      "target": "cooling_system",
+      "action": "Améliorer le système de refroidissement et vérifier la ventilation",
+      "target": "hardware_cooling",
       "parameters": {
-        "fan_speed_percent": 90,
-        "target_temperature_celsius": 75
+        "fan_speed_target_percent": 90,
+        "ambient_temperature_limit_celsius": 22
       },
-      "benefit_estimate": "Réduction potentielle des 18 mesures de température au-dessus de 85 °C (pic à 89 °C)."
+      "benefit_estimate": "Atténuation potentielle du pic de température relevé à 89 °C sur 18 mesures."
     },
     {
       "id": "REC-003",
-      "action": "Optimiser les requêtes et les index de la base de données",
+      "action": "Optimiser les requêtes et les index pour soulager le sous-système de stockage",
+      "target": "database_io",
+      "parameters": {
+        "max_io_queue_depth": 32,
+        "read_ahead_kb": 256
+      },
+      "benefit_estimate": "Réduction estimée de l'attente d'entrées-sorties, qui présentait un pic de io_wait à 14 sur 38 mesures."
+    },
+    {
+      "id": "REC-004",
+      "action": "Mettre à l'échelle horizontale des instances de calcul pour absorber la charge",
+      "target": "cpu_instances",
+      "parameters": {
+        "scale_out_threshold_percent": 80,
+        "max_instances": 4
+      },
+      "benefit_estimate": "Atténuation du pic de CPU à 99 % constaté sur 47 mesures."
+    },
+    {
+      "id": "REC-005",
+      "action": "Augmenter la capacité de la mémoire vive allouée",
+      "target": "memory_allocation",
+      "parameters": {
+        "memory_increase_percent": 30
+      },
+      "benefit_estimate": "Soulagement du pic de memory_usage atteint à 92 % sur 13 mesures."
+    },
+    {
+      "id": "REC-006",
+      "action": "Optimiser la configuration réseau et le traitement des requêtes pour réduire les temps de réponse",
+      "target": "network_routing",
+      "parameters": {
+        "keep_alive_timeout_seconds": 60,
+        "max_concurrent_connections": 1000
+      },
+      "benefit_estimate": "Amélioration estimée du temps de traitement face au pic de latency_ms à 384 constaté sur 49 mesures."
+    },
+    {
+      "id": "REC-007",
+      "action": "Mettre en place un mécanisme de nouvelle tentative et de journalisation approfondie pour stabiliser le taux d'erreur",
+      "target": "error_handler",
+      "parameters": {
+        "retry_attempts": 3,
+        "backoff_factor_seconds": 2
+      },
+      "benefit_estimate": "Diminution potentielle du taux d'erreur dont le pic a atteint 0.13 sur 49 mesures."
+    },
+    {
+      "id": "REC-008",
+      "action": "Investiguer et réparer les anomalies de fonctionnement sur la base de données",
       "target": "database",
       "parameters": {
         "max_connections": 200,
         "query_timeout_seconds": 30
       },
-      "benefit_estimate": "Cible les 59 mesures de statut instable de la base de données et contribue à réduire les pics de io_wait (38 mesures > 10)."
+      "benefit_estimate": "Réduction des 59 mesures hors ligne observées pour database_status."
     },
     {
-      "id": "REC-004",
-      "action": "Ajuster la configuration du pool de connexions et les limites de trafic",
+      "id": "REC-009",
+      "action": "Mettre à jour les routes et inspecter la passerelle pour corriger les états dégradés",
       "target": "api_gateway",
       "parameters": {
-        "rate_limit_requests_per_second": 1000,
-        "connection_timeout_ms": 5000
+        "rate_limit_requests_per_second": 500,
+        "timeout_seconds": 15
       },
-      "benefit_estimate": "Traite les 67 mesures dégradées de api_gateway et aide à limiter le taux d'erreur global (49 mesures > 0.1)."
+      "benefit_estimate": "Atténuation des 67 mesures dégradées relevées pour api_gateway_status."
     },
     {
-      "id": "REC-005",
-      "action": "Redimensionner la politique d'éviction et allouer plus de mémoire au cache",
+      "id": "REC-010",
+      "action": "Redémarrer et ajuster la politique d'éviction du service de cache",
       "target": "cache",
       "parameters": {
-        "maxmemory_mb": 4096,
-        "eviction_policy": "allkeys-lru"
+        "maxmemory_policy": "allkeys-lru",
+        "maxmemory_mb": 4096
       },
-      "benefit_estimate": "Adresse directement les 34 mesures dégradées du cache."
-    },
-    {
-      "id": "REC-006",
-      "action": "Mettre à l'échelle horizontale des instances pour absorber la charge CPU",
-      "target": "compute_instances",
-      "parameters": {
-        "scale_out_cpu_threshold_percent": 80,
-        "min_instances": 2,
-        "max_instances": 6
-      },
-      "benefit_estimate": "Permet de soulager les 47 mesures de cpu_usage au-dessus de 90 (pic à 99)."
-    },
-    {
-      "id": "REC-007",
-      "action": "Augmenter la capacité de la mémoire vive allouée aux serveurs applicatifs",
-      "target": "memory_allocation",
-      "parameters": {
-        "memory_increase_percent": 30
-      },
-      "benefit_estimate": "Réduit la fréquence des 13 mesures de memory_usage au-dessus de 90 (pic à 92)."
-    },
-    {
-      "id": "REC-008",
-      "action": "Optimiser le routage réseau et le traitement asynchrone des requêtes",
-      "target": "network_routing",
-      "parameters": {
-        "keep_alive_timeout_seconds": 65,
-        "max_concurrent_requests": 500
-      },
-      "benefit_estimate": "Contribue à abaisser les 49 mesures de latency_ms au-dessus de 300 (pic à 384 ms)."
+      "benefit_estimate": "Réduction des 34 mesures dégradées constatées pour cache_status."
     }
   ],
   "service_status_summary": {

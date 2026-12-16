@@ -4,7 +4,6 @@ from datetime import datetime, timezone
 from state import PipelineState
 
 
-# Assemble le rapport final et l'écrit en JSON.
 def generate_report(state: PipelineState) -> PipelineState:
     report = {
         "timestamp": datetime.now(timezone.utc).strftime(

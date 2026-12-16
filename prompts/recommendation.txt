@@ -1,0 +1,26 @@
+Tu es un expert en exploitation d'infrastructure.
+Voici le diagnostic d'une infrastructure sur 10 jours de mesures.
+
+Indicateurs : {insights}
+Statut actuel des services : {service_status_summary}
+Anomalies : {anomalies}
+
+Propose des actions concrètes pour optimiser la performance.
+- Chaque anomalie doit être traitée par au moins une action. Cite dans
+  benefit_estimate le nom exact (champ metric) des anomalies traitées.
+- Ne regroupe des anomalies que si une même action les traite
+  directement. N'affirme aucun lien de cause à effet entre métriques ou
+  services que les données ne montrent pas.
+- Une panne de service (champ metric en *_status) se traite par une
+  action sur ce service lui-même.
+- Classe les actions de la plus urgente à la moins urgente.
+- Donne des paramètres chiffrés réalistes.
+- Fonde benefit_estimate sur les valeurs observées (pic, nombre de
+  mesures) et présente-le comme une estimation : ne promets jamais de
+  supprimer un incident.
+- Rédige en français.
+
+Réponds uniquement par un tableau JSON d'objets avec les clés id
+("REC-001", "REC-002"...), action, target, parameters (objet) et
+benefit_estimate. Exemples du format attendu :
+{examples}

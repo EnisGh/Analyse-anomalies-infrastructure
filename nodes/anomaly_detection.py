@@ -1,6 +1,5 @@
 from state import PipelineState
 
-# Paliers de chaque métrique, du plus grave au moins grave.
 SEVERITY_THRESHOLDS = {
     "cpu_usage": [(90, "high"), (80, "medium"), (70, "low")],
     "memory_usage": [(90, "high"), (85, "medium"), (75, "low")],
@@ -12,7 +11,6 @@ SEVERITY_THRESHOLDS = {
 }
 
 
-# Rassemble les anomalies des métriques et des services.
 def detect_anomalies(state: PipelineState) -> PipelineState:
     records = state["records"]
     anomalies = _detect_metric_anomalies(records)
@@ -20,7 +18,6 @@ def detect_anomalies(state: PipelineState) -> PipelineState:
     return {"anomalies": anomalies}
 
 
-# Signale chaque métrique dont le pic dépasse un palier.
 def _detect_metric_anomalies(records: list[dict]) -> list[dict]:
     anomalies = []
     for metric, thresholds in SEVERITY_THRESHOLDS.items():
@@ -44,7 +41,6 @@ def _detect_metric_anomalies(records: list[dict]) -> list[dict]:
     return anomalies
 
 
-# Signale chaque service passé hors ligne ou dégradé au moins une fois.
 def _detect_service_outages(records: list[dict]) -> list[dict]:
     anomalies = []
     for service_name in records[-1]["service_status"]:

@@ -1,5 +1,6 @@
 import json
 import logging
+from pathlib import Path
 from typing import Any
 
 from google import genai
@@ -10,19 +11,18 @@ from state import PipelineState
 
 logger = logging.getLogger(__name__)
 
-# Modèles essayés dans l'ordre : les Lite restent disponibles quand les
-# Flash complets sont surchargés sur l'offre gratuite.
+
+PROMPT_PATH = Path(__file__).parent.parent / "prompts" / "recommendation.txt"
+
 GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
 
-# 3 tentatives par modèle sur les erreurs temporaires (429, 503...),
-# 30 secondes maximum chacune.
+
 GEMINI_HTTP_OPTIONS = types.HttpOptions(
     timeout=30_000,
     retry_options=types.HttpRetryOptions(attempts=3),
 )
 
-# Recommandation proposée pour chaque type d'anomalie : sert d'exemples
-# au LLM et de repli s'il est indisponible.
+
 RECOMMENDATION_RULES = {
     "cpu_usage": {
         "action": "Activer la mise à l'échelle horizontale automatique",
@@ -128,7 +128,6 @@ RECOMMENDATION_RULES = {
 }
 
 
-# Format d'une recommandation renvoyée par le LLM, vérifié par Pydantic.
 class Recommendation(BaseModel):
     id: str
     action: str
@@ -137,7 +136,6 @@ class Recommendation(BaseModel):
     benefit_estimate: str
 
 
-# Demande les recommandations à Gemini, ou applique les règles en repli.
 def recommend_actions(state: PipelineState) -> PipelineState:
     try:
         recommendations = _recommend_with_llm(state)
@@ -148,44 +146,22 @@ def recommend_actions(state: PipelineState) -> PipelineState:
     return {"recommendations": recommendations}
 
 
-# Envoie le diagnostic à Gemini et valide sa réponse JSON.
 def _recommend_with_llm(state: PipelineState) -> list[dict]:
-    prompt = f"""Tu es un expert en exploitation d'infrastructure.
-Voici le diagnostic d'une infrastructure sur 10 jours de mesures.
-
-Indicateurs : {json.dumps(state["insights"])}
-Statut actuel des services : {json.dumps(state["service_status_summary"])}
-Anomalies : {json.dumps(state["anomalies"], ensure_ascii=False)}
-
-Propose des actions concrètes pour optimiser la performance.
-- Chaque anomalie doit être traitée par au moins une action. Cite dans
-  benefit_estimate le nom exact (champ metric) des anomalies traitées.
-- Ne regroupe des anomalies que si une même action les traite
-  directement. N'affirme aucun lien de cause à effet entre métriques ou
-  services que les données ne montrent pas.
-- Une panne de service (champ metric en *_status) se traite par une
-  action sur ce service lui-même.
-- Classe les actions de la plus urgente à la moins urgente.
-- Donne des paramètres chiffrés réalistes.
-- Fonde benefit_estimate sur les valeurs observées (pic, nombre de
-  mesures) et présente-le comme une estimation : ne promets jamais de
-  supprimer un incident.
-- Rédige en français.
-
-Réponds uniquement par un tableau JSON d'objets avec les clés id
-("REC-001", "REC-002"...), action, target, parameters (objet) et
-benefit_estimate. Exemples du format attendu :
-{json.dumps(list(RECOMMENDATION_RULES.values())[:2], ensure_ascii=False)}
-"""
+    prompt = PROMPT_PATH.read_text(encoding="utf-8").format(
+        insights=json.dumps(state["insights"]),
+        service_status_summary=json.dumps(state["service_status_summary"]),
+        anomalies=json.dumps(state["anomalies"], ensure_ascii=False),
+        examples=json.dumps(
+            list(RECOMMENDATION_RULES.values())[:2], ensure_ascii=False
+        ),
+    )
     recommendations = TypeAdapter(list[Recommendation]).validate_json(
         _ask_gemini(prompt)
     )
     return [recommendation.model_dump() for recommendation in recommendations]
 
 
-# Interroge les modèles de la chaîne jusqu'au premier qui répond.
 def _ask_gemini(prompt: str) -> str:
-    # Le client doit rester référencé, sinon le SDK le ferme avant l'appel.
     client = genai.Client(http_options=GEMINI_HTTP_OPTIONS)
     for model in GEMINI_MODELS:
         try:
@@ -203,7 +179,6 @@ def _ask_gemini(prompt: str) -> str:
     raise RuntimeError("Aucun modèle Gemini n'a répondu")
 
 
-# Associe une recommandation à chaque anomalie couverte par les règles.
 def _recommend_with_rules(anomalies: list[dict]) -> list[dict]:
     recommendations = []
     for anomaly in anomalies:
