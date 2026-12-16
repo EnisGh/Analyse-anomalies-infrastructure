@@ -20,7 +20,6 @@ Propose des actions concrètes pour optimiser la performance.
   supprimer un incident.
 - Rédige en français.
 
-Réponds uniquement par un tableau JSON d'objets avec les clés id
-("REC-001", "REC-002"...), action, target, parameters (objet) et
-benefit_estimate. Exemples du format attendu :
+Numérote les recommandations "REC-001", "REC-002"... dans le champ id.
+Exemples de recommandations attendues :
 {examples}

@@ -7,12 +7,18 @@ recommandations** pour optimiser la performance.
 
 ## Démarrage rapide
 
-Le projet demande Python 3.10 ou plus récent.
+Le projet demande Python 3.10 ou plus récent. Il s'installe dans un
+environnement virtuel, car `langchain-google-genai` impose
+`langchain-core` 1.x.
 
-1. Installer les dépendances :
+1. Créer l'environnement virtuel et installer les dépendances :
 
    ```powershell
-   pip install -r requirements.txt
+   python -m venv .venv
+   ```
+
+   ```powershell
+   .venv\Scripts\python -m pip install -r requirements.txt
    ```
 
 2. Créer à la racine un fichier `.env` qui contient la clé gratuite Google
@@ -30,11 +36,11 @@ Le projet demande Python 3.10 ou plus récent.
 3. Lancer le pipeline :
 
    ```powershell
-   python app.py
+   .venv\Scripts\python app.py
    ```
 
    ```
-   Rapport écrit dans rapport_recommandations.json : 10 anomalies, 9 recommandations.
+   Rapport écrit dans rapport_recommandations.json : 10 anomalies, 10 recommandations.
    ```
 
 Le pipeline lit `data/rapport.json` et écrit le rapport dans
@@ -122,16 +128,24 @@ Fichier : [nodes/recommendation.py](nodes/recommendation.py).
 
 Ce nœud envoie à Gemini les indicateurs, les anomalies et le statut des
 services. Gemini regroupe les anomalies liées, les classe par urgence et
-propose des actions chiffrées. Sa réponse JSON est validée par le modèle
-Pydantic `Recommendation`.
+propose des actions chiffrées.
 
-Le prompt est dans [prompts/recommendation.txt](prompts/recommendation.txt).
-On peut le modifier sans toucher au code. Ses champs `{insights}`,
-`{service_status_summary}`, `{anomalies}` et `{examples}` sont remplis à
-l'exécution. Les autres accolades y sont interdites, car `str.format` les
-interpréterait.
+L'appel est une chaîne LangChain :
 
-Les modèles sont essayés dans cet ordre :
+```python
+prompt | gemini-3.5-flash-lite.with_fallbacks([gemini-3.1-flash-lite])
+```
+
+- **`PromptTemplate.from_file`** charge le prompt depuis
+  [prompts/recommendation.txt](prompts/recommendation.txt). On peut le
+  modifier sans toucher au code. Ses champs `{insights}`,
+  `{service_status_summary}`, `{anomalies}` et `{examples}` sont remplis à
+  l'exécution, et les autres accolades y sont interdites.
+- **`ChatGoogleGenerativeAI`** appelle chaque modèle, avec 3 tentatives de
+  30 secondes maximum.
+- **`with_fallbacks`** passe au second modèle si le premier échoue.
+- **`with_structured_output`** contraint la réponse au schéma Pydantic
+  `RecommendationList`, grâce au schéma JSON natif de Gemini.
 
 ```
 gemini-3.5-flash-lite   (3 tentatives, 30 s max chacune)
@@ -139,13 +153,12 @@ gemini-3.5-flash-lite   (3 tentatives, 30 s max chacune)
           └─ en cas d'échec → table de règles RECOMMENDATION_RULES
 ```
 
-La console indique quelle source a servi :
+La console signale seulement le dernier cas :
 
 | Sortie console | Source des recommandations |
 |---|---|
-| aucun avertissement | `gemini-3.5-flash-lite` |
-| `gemini-3.5-flash-lite indisponible : ...` | `gemini-3.1-flash-lite` |
-| `... Gemini indisponible, règles appliquées : ...` | table de règles |
+| aucun avertissement | un des deux modèles Gemini |
+| `Gemini indisponible, règles appliquées : ...` | table de règles |
 
 ### 5. Génération du rapport
 
@@ -199,10 +212,11 @@ l'écrit en JSON.
 | **Python** | Le langage de référence pour l'analyse de données et les LLM. La bibliothèque standard suffit pour charger le JSON et calculer les indicateurs. |
 | **LangGraph** | Il rend l'enchaînement des étapes explicite. Chaque nœud se teste isolément, et ajouter une branche, par exemple pour sauter la recommandation en l'absence d'anomalie, ne touche qu'aux arêtes du graphe. |
 | **Seuils fixes** pour la détection | Simples à expliquer et à ajuster. Un calcul n'a pas besoin d'un LLM. |
-| **Gemini** (`google-genai`) pour les recommandations | Offre gratuite. Un LLM relie les anomalies entre elles, ce qu'une table de règles ne fait pas. |
+| **Gemini** pour les recommandations | Offre gratuite. Un LLM relie les anomalies entre elles, ce qu'une table de règles ne fait pas. |
+| **LangChain** (`langchain-google-genai`) pour l'appel au LLM | Cohérent avec LangGraph. Les réessais, le repli entre modèles et la sortie structurée sont déclarés au lieu d'être codés à la main. |
 | **Modèles Flash-Lite** | Sur l'offre gratuite, les modèles Flash complets sont souvent saturés (erreurs 503 et 504). Les Lite répondent en quelques secondes. |
 | **Table de règles en repli** | Le rapport est toujours produit, même hors ligne, sans clé ou quota épuisé. |
-| **Pydantic** | Il valide la réponse du LLM, la seule donnée non maîtrisée du pipeline. |
+| **Pydantic** | Il décrit le format attendu de la réponse du LLM, la seule donnée non maîtrisée du pipeline. |
 | **python-dotenv** | Il garde la clé d'API hors du code, dans un `.env` exclu du versionnement. |
 
 ## Limites connues
@@ -240,6 +254,7 @@ l'écrit en JSON.
 │   ├── rapport.json          logs simulés (entrée)
 │   └── explore.ipynb         exploration des données
 ├── requirements.txt
+├── .venv/                    environnement virtuel (à créer, non versionné)
 ├── .env                      clé Gemini (à créer, non versionné)
 └── rapport_recommandations.json   rapport produit (sortie)
 ```

@@ -3,9 +3,9 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from google import genai
-from google.genai import types
-from pydantic import BaseModel, TypeAdapter
+from langchain_core.prompts import PromptTemplate
+from langchain_google_genai import ChatGoogleGenerativeAI
+from pydantic import BaseModel
 
 from state import PipelineState
 
@@ -14,13 +14,8 @@ logger = logging.getLogger(__name__)
 
 PROMPT_PATH = Path(__file__).parent.parent / "prompts" / "recommendation.txt"
 
-GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
-
-
-GEMINI_HTTP_OPTIONS = types.HttpOptions(
-    timeout=30_000,
-    retry_options=types.HttpRetryOptions(attempts=3),
-)
+PRIMARY_MODEL = "gemini-3.5-flash-lite"
+BACKUP_MODEL = "gemini-3.1-flash-lite"
 
 
 RECOMMENDATION_RULES = {
@@ -136,6 +131,10 @@ class Recommendation(BaseModel):
     benefit_estimate: str
 
 
+class RecommendationList(BaseModel):
+    recommendations: list[Recommendation]
+
+
 def recommend_actions(state: PipelineState) -> PipelineState:
     try:
         recommendations = _recommend_with_llm(state)
@@ -147,36 +146,30 @@ def recommend_actions(state: PipelineState) -> PipelineState:
 
 
 def _recommend_with_llm(state: PipelineState) -> list[dict]:
-    prompt = PROMPT_PATH.read_text(encoding="utf-8").format(
-        insights=json.dumps(state["insights"]),
-        service_status_summary=json.dumps(state["service_status_summary"]),
-        anomalies=json.dumps(state["anomalies"], ensure_ascii=False),
-        examples=json.dumps(
+    prompt = PromptTemplate.from_file(PROMPT_PATH, encoding="utf-8")
+    model = _structured_model(PRIMARY_MODEL).with_fallbacks(
+        [_structured_model(BACKUP_MODEL)]
+    )
+    result = (prompt | model).invoke({
+        "insights": json.dumps(state["insights"]),
+        "service_status_summary": json.dumps(state["service_status_summary"]),
+        "anomalies": json.dumps(state["anomalies"], ensure_ascii=False),
+        "examples": json.dumps(
             list(RECOMMENDATION_RULES.values())[:2], ensure_ascii=False
         ),
-    )
-    recommendations = TypeAdapter(list[Recommendation]).validate_json(
-        _ask_gemini(prompt)
-    )
-    return [recommendation.model_dump() for recommendation in recommendations]
+    })
+    return [
+        recommendation.model_dump()
+        for recommendation in result.recommendations
+    ]
 
 
-def _ask_gemini(prompt: str) -> str:
-    client = genai.Client(http_options=GEMINI_HTTP_OPTIONS)
-    for model in GEMINI_MODELS:
-        try:
-            response = client.models.generate_content(
-                model=model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    temperature=0,
-                ),
-            )
-            return response.text
-        except Exception as error:
-            logger.warning("%s indisponible : %s", model, error)
-    raise RuntimeError("Aucun modèle Gemini n'a répondu")
+def _structured_model(model_name: str):
+    return ChatGoogleGenerativeAI(
+        model=model_name,
+        max_retries=3,
+        timeout=30,
+    ).with_structured_output(RecommendationList)
 
 
 def _recommend_with_rules(anomalies: list[dict]) -> list[dict]:
