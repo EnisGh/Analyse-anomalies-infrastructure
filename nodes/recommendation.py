@@ -1,6 +1,6 @@
 import json
 import logging
-from pathlib import Path
+import os
 from typing import Any
 
 from langchain_core.prompts import PromptTemplate
@@ -12,10 +12,7 @@ from state import PipelineState
 logger = logging.getLogger(__name__)
 
 
-PROMPT_PATH = Path(__file__).parent.parent / "prompts" / "recommendation.txt"
-
-PRIMARY_MODEL = "gemini-3.5-flash-lite"
-BACKUP_MODEL = "gemini-3.1-flash-lite"
+PROMPT_PATH = "prompts/recommendation.txt"
 
 
 RECOMMENDATION_RULES = {
@@ -147,10 +144,9 @@ def recommend_actions(state: PipelineState) -> PipelineState:
 
 def _recommend_with_llm(state: PipelineState) -> list[dict]:
     prompt = PromptTemplate.from_file(PROMPT_PATH, encoding="utf-8")
-    model = _structured_model(PRIMARY_MODEL).with_fallbacks(
-        [_structured_model(BACKUP_MODEL)]
-    )
-    result = (prompt | model).invoke({
+    primary_model = _structured_model(os.environ["GEMINI_PRIMARY_MODEL"])
+    backup_model = _structured_model(os.environ["GEMINI_BACKUP_MODEL"])
+    result = (prompt | primary_model.with_fallbacks([backup_model])).invoke({
         "insights": json.dumps(state["insights"]),
         "service_status_summary": json.dumps(state["service_status_summary"]),
         "anomalies": json.dumps(state["anomalies"], ensure_ascii=False),

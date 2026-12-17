@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-16T16:08:29Z",
+  "timestamp": "2026-12-17T15:30:24Z",
   "insights": {
     "average_latency_ms": 156.02,
     "max_cpu_usage": 99,
@@ -82,103 +82,104 @@
   "recommendations": [
     {
       "id": "REC-001",
-      "action": "Redémarrer et restaurer la connectivité du service de base de données",
-      "target": "database",
+      "action": "Activer la mise à l'échelle horizontale automatique",
+      "target": "server",
       "parameters": {
-        "check_interval_seconds": 10,
-        "max_retries": 3
+        "scale_out_cpu_threshold_percent": 70,
+        "min_instances": 2,
+        "max_instances": 4
       },
-      "benefit_estimate": "Atténuation estimée des 59 mesures hors ligne observées sur database"
+      "benefit_estimate": "Pics de CPU ramenés sous 70 % pendant les épisodes de charge"
     },
     {
       "id": "REC-002",
-      "action": "Activer la mise à l'échelle horizontale automatique pour absorber la charge CPU",
+      "action": "Augmenter la mémoire allouée au serveur",
       "target": "server",
       "parameters": {
-        "scale_out_cpu_threshold_percent": 80,
-        "min_instances": 2,
-        "max_instances": 6
+        "memory_increase_percent": 25
       },
-      "benefit_estimate": "Réduction estimée des 47 mesures de cpu_usage au-dessus du seuil de 90"
+      "benefit_estimate": "Utilisation mémoire maintenue sous 75 %, sans recours au swap"
     },
     {
       "id": "REC-003",
-      "action": "Augmenter la mémoire allouée au système",
-      "target": "server",
+      "action": "Répartir les requêtes entre les instances",
+      "target": "load_balancer",
       "parameters": {
-        "memory_increase_percent": 20
+        "algorithm": "least_connections",
+        "target_latency_ms": 200
       },
-      "benefit_estimate": "Atténuation estimée des 13 mesures de memory_usage au-dessus du seuil de 90"
+      "benefit_estimate": "Latence de pointe réduite d'environ 40 %, sous 200 ms"
     },
     {
       "id": "REC-004",
-      "action": "Optimiser les requêtes réseau et la configuration des timeouts",
+      "action": "Ajouter des nouvelles tentatives et un disjoncteur",
       "target": "api_gateway",
       "parameters": {
-        "timeout_ms": 5000,
-        "retry_attempts": 2
+        "max_retries": 3,
+        "backoff": "exponential",
+        "circuit_breaker_error_rate": 0.05
       },
-      "benefit_estimate": "Diminution estimée des 49 mesures de latency_ms au-dessus de 300"
+      "benefit_estimate": "Taux d'erreur ramené vers 0,02, le niveau habituel"
     },
     {
       "id": "REC-005",
-      "action": "Mettre en place un mécanisme de disjoncteur (circuit breaker) et de nouvelles règles de réessai",
-      "target": "api_gateway",
+      "action": "Purger les logs anciens et agrandir le volume",
+      "target": "server",
       "parameters": {
-        "failure_rate_threshold": 0.1,
-        "recovery_time_seconds": 30
+        "log_retention_days": 7,
+        "volume_increase_percent": 20
       },
-      "benefit_estimate": "Atténuation estimée des 49 mesures de error_rate au-dessus de 0.1"
+      "benefit_estimate": "Occupation du disque maintenue sous 75 %"
     },
     {
       "id": "REC-006",
-      "action": "Nettoyer les fichiers temporaires et purger les anciens logs",
-      "target": "disk",
+      "action": "Passer le stockage sur SSD à IOPS provisionnées",
+      "target": "storage",
       "parameters": {
-        "retention_days": 7,
-        "min_free_space_percent": 15
+        "storage_type": "ssd",
+        "provisioned_iops": 3000
       },
-      "benefit_estimate": "Réduction estimée des 30 mesures de disk_usage au-dessus du seuil de 90"
+      "benefit_estimate": "Attente d'entrées-sorties ramenée sous 5 %"
     },
     {
       "id": "REC-007",
-      "action": "Mettre à niveau le contrôleur de stockage et optimiser les files d'attente I/O",
-      "target": "storage_controller",
+      "action": "Contrôler le refroidissement du serveur",
+      "target": "server_hardware",
       "parameters": {
-        "read_ahead_kb": 256,
-        "queue_depth": 64
+        "max_temperature_celsius": 80
       },
-      "benefit_estimate": "Diminution estimée des 38 mesures de io_wait au-dessus de 10"
+      "benefit_estimate": "Pas de réduction de fréquence du processeur par surchauffe"
     },
     {
       "id": "REC-008",
-      "action": "Améliorer la ventilation du boîtier et optimiser la courbe de refroidissement",
-      "target": "hardware_cooling",
+      "action": "Déployer un réplica avec bascule automatique",
+      "target": "database",
       "parameters": {
-        "fan_speed_percent": 85,
-        "target_temperature_celsius": 75
+        "replicas": 1,
+        "automatic_failover": true,
+        "health_check_interval_seconds": 30
       },
-      "benefit_estimate": "Réduction estimée des 18 mesures de temperature_celsius au-dessus du seuil de 85"
+      "benefit_estimate": "Interruption limitée à la durée de bascule, moins d'une minute"
     },
     {
       "id": "REC-009",
-      "action": "Diagnostiquer et réinitialiser les instances de la passerelle API",
+      "action": "Ajouter une instance de passerelle d'API",
       "target": "api_gateway",
       "parameters": {
-        "health_check_timeout_ms": 3000,
-        "graceful_shutdown_timeout_seconds": 15
+        "instances": 2,
+        "health_check_interval_seconds": 30
       },
-      "benefit_estimate": "Atténuation estimée des 67 mesures dégradées sur api_gateway_status"
+      "benefit_estimate": "Le trafic bascule sur l'instance saine en cas de dégradation"
     },
     {
       "id": "REC-010",
-      "action": "Redémarrer les processus du cache et ajuster l'éviction des clés",
+      "action": "Augmenter la mémoire du cache et régler l'éviction",
       "target": "cache",
       "parameters": {
-        "maxmemory_policy": "allkeys-lru",
-        "maxmemory_mb": 4096
+        "memory_increase_percent": 25,
+        "eviction_policy": "allkeys-lru"
       },
-      "benefit_estimate": "Atténuation estimée des 34 mesures dégradées sur cache_status"
+      "benefit_estimate": "Moins de dégradations du cache et moins de requêtes reportées sur la base de données"
     }
   ],
   "service_status_summary": {

@@ -21,12 +21,14 @@ environnement virtuel, car `langchain-google-genai` impose
    .venv\Scripts\python -m pip install -r requirements.txt
    ```
 
-2. Créer à la racine un fichier `.env` qui contient la clé Google
-   Gemini, à obtenir sur [Google AI Studio](https://aistudio.google.com),
-   rubrique « Get API key » :
+2. Créer à la racine un fichier `.env`. Il contient la clé Google Gemini,
+   à obtenir sur [Google AI Studio](https://aistudio.google.com) (rubrique
+   « Get API key »), et les deux modèles à utiliser :
 
    ```
    GEMINI_API_KEY=votre-cle
+   GEMINI_PRIMARY_MODEL=gemini-3.5-flash-lite
+   GEMINI_BACKUP_MODEL=gemini-3.1-flash-lite
    ```
 
    Sans clé, le pipeline fonctionne quand même : les recommandations
@@ -133,7 +135,7 @@ propose des actions chiffrées.
 L'appel est une chaîne LangChain :
 
 ```python
-prompt | gemini-3.5-flash-lite.with_fallbacks([gemini-3.1-flash-lite])
+prompt | primary_model.with_fallbacks([backup_model])
 ```
 
 - **`PromptTemplate.from_file`** charge le prompt depuis
@@ -142,7 +144,9 @@ prompt | gemini-3.5-flash-lite.with_fallbacks([gemini-3.1-flash-lite])
   `{service_status_summary}`, `{anomalies}` et `{examples}` sont remplis à
   l'exécution, et les autres accolades y sont interdites.
 - **`ChatGoogleGenerativeAI`** appelle chaque modèle, avec 3 tentatives de
-  30 secondes maximum.
+  30 secondes maximum. Les noms des modèles viennent du `.env`
+  (`GEMINI_PRIMARY_MODEL`, `GEMINI_BACKUP_MODEL`) : on en change sans
+  toucher au code.
 - **`with_fallbacks`** passe au second modèle si le premier échoue.
 - **`with_structured_output`** contraint la réponse au schéma Pydantic
   `RecommendationList`, grâce au schéma JSON natif de Gemini.
