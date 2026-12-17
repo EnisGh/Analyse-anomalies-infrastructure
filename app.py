@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 from graph import build_graph
 
 LOG_FILE_PATH = "data/rapport.json"
-REPORT_FILE_PATH = "rapport_recommandations.json"
+REPORT_FILE_PATH = "output.json"
 
 
 def main() -> None:

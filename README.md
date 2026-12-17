@@ -42,11 +42,11 @@ environnement virtuel, car `langchain-google-genai` impose
    ```
 
    ```
-   Rapport écrit dans rapport_recommandations.json : 10 anomalies, 10 recommandations.
+   Rapport écrit dans output.json : 10 anomalies, 10 recommandations.
    ```
 
 Le pipeline lit `data/rapport.json` et écrit le rapport dans
-`rapport_recommandations.json`. Ces deux chemins sont définis en tête
+`output.json`. Ces deux chemins sont définis en tête
 d'`app.py`.
 
 ## Architecture
@@ -68,7 +68,7 @@ data/rapport.json
 └────────────────────┘                   └────────────────┘             └─────────────────────┘
        │
        ▼
-rapport_recommandations.json
+output.json
 ```
 
 L'état partagé est déclaré dans [state.py](state.py) : LangGraph ignore
@@ -260,5 +260,5 @@ l'écrit en JSON.
 ├── requirements.txt
 ├── .venv/                    environnement virtuel (à créer, non versionné)
 ├── .env                      clé Gemini (à créer, non versionné)
-└── rapport_recommandations.json   rapport produit (sortie)
+└── output.json               rapport produit (sortie)
 ```
